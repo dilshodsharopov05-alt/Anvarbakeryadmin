@@ -12,21 +12,16 @@
 
     header { background: #1e293b; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; }
     header h1 { font-size: 1.05rem; }
-    .hdr-btns { display: flex; gap: 6px; }
     .btn-top { background: rgba(255,255,255,0.16); color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
 
     .container { max-width: 680px; margin: 0 auto; padding: 14px; }
-    .shift-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; }
-    .btn-shift-open { background: #16a34a; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
-    .btn-shift-close { background: #dc2626; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
-
     .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .metric-card { background: var(--surface); padding: 12px; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
     .metric-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
     .metric-val { font-size: 1.1rem; font-weight: 800; color: #16a34a; margin-top: 4px; }
 
     .tabs { display: flex; background: #e2e8f0; border-radius: 10px; padding: 3px; margin-bottom: 14px; gap: 2px; }
-    .tab { flex: 1; text-align: center; padding: 8px 2px; font-size: 0.76rem; font-weight: 700; color: var(--muted); border-radius: 8px; cursor: pointer; }
+    .tab { flex: 1; text-align: center; padding: 8px 2px; font-size: 0.75rem; font-weight: 700; color: var(--muted); border-radius: 8px; cursor: pointer; }
     .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
     .card { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; }
@@ -57,22 +52,11 @@
 <body>
 
   <header>
-    <h1>👑 Admin — Labzak</h1>
-    <div class="hdr-btns">
-      <button class="btn-top" onclick="refreshAll()">🔄 Yangilash</button>
-    </div>
+    <h1>👑 Admin — Labzak (24/7)</h1>
+    <button class="btn-top" onclick="refreshAll()">🔄 Yangilash</button>
   </header>
 
   <div class="container">
-    <!-- Kunni boshlash / yakunlash -->
-    <div class="shift-bar">
-      <div style="font-size:0.86rem; font-weight:700;">Holat: <span id="shop-state-lbl">🟢 Ochiq</span></div>
-      <div style="display:flex; gap:6px;">
-        <button class="btn-shift-open" onclick="toggleShop('OPEN')">🟢 Kunni boshlash</button>
-        <button class="btn-shift-close" onclick="toggleShop('CLOSED')">🔴 Kunni yakunlash</button>
-      </div>
-    </div>
-
     <div class="metrics">
       <div class="metric-card">
         <div class="metric-lbl">Bugungi Naqd Tushum</div>
@@ -88,7 +72,7 @@
       <div class="tab active" id="t-orders" onclick="switchSection('orders')">📦 Buyurtmalar</div>
       <div class="tab" id="t-products" onclick="switchSection('products')">🥖 Mahsulotlar</div>
       <div class="tab" id="t-users" onclick="switchSection('users')">👥 Mijozlar</div>
-      <div class="tab" id="t-reports" onclick="switchSection('reports')">📊 Hisobot</div>
+      <div class="tab" id="t-reports" onclick="switchSection('reports')">🧾 Z-Achotlar</div>
     </div>
 
     <!-- 1. BUYURTMALAR -->
@@ -107,13 +91,15 @@
       <div id="users-list">Yuklanmoqda...</div>
     </div>
 
-    <!-- 4. HISOBOT VA EXCEL -->
+    <!-- 4. SMENALAR VA Z-ACHOTLAR -->
     <div id="sec-reports" class="hidden">
       <button class="btn btn-excel" onclick="downloadExcel()">📥 Excel hisobotni yuklab olish (.xlsx)</button>
       <div class="card">
-        <h3 style="font-size:0.95rem; margin-bottom:10px;">🚚 Smenalar bo'yicha bugungi naqd pul</h3>
+        <h3 style="font-size:0.95rem; margin-bottom:10px;">🚚 Bugungi smenalar (jonli hisob)</h3>
         <div id="shift-stats" style="font-size:0.88rem; line-height:1.8;"></div>
       </div>
+      <h3 style="font-size:0.95rem; margin:14px 0 8px;">🧾 Kuryerlar yopgan Z-Achotlar arxivi</h3>
+      <div id="z-reports-list"></div>
     </div>
   </div>
 
@@ -153,11 +139,11 @@
   </div>
 
   <script>
-    const API_URL = "https://SIZNING-SERVER.onrender.com"; // Render URL manzilingizni yozing
+    const API_URL = "https://anvarbakerymain-py.onrender.com"; // Render URL manzilingizni tekshiring
     const tg = window.Telegram?.WebApp;
     if (tg) tg.expand();
 
-    let orders = [], products = [], users = [], editingItems = [];
+    let orders = [], products = [], users = [], zReports = [], editingItems = [];
 
     const STATUS_NAMES = {
       NEW: "🆕 Yangi",
@@ -168,32 +154,23 @@
     };
 
     async function refreshAll() {
-      const [stRes, orRes, prRes, usRes] = await Promise.all([
-        fetch(`${API_URL}/api/status`),
+      const [orRes, prRes, usRes, zrRes] = await Promise.all([
         fetch(`${API_URL}/api/orders?role=admin`),
         fetch(`${API_URL}/api/products`),
-        fetch(`${API_URL}/api/users`)
+        fetch(`${API_URL}/api/users`),
+        fetch(`${API_URL}/api/z-reports`)
       ]);
-      const st = await stRes.json();
-      document.getElementById("shop-state-lbl").innerText = st.shop_status === "OPEN" ? "🟢 Ochiq" : "🔴 Yopiq";
 
       orders = (await orRes.json()).orders || [];
       products = (await prRes.json()).products || [];
       users = (await usRes.json()).users || [];
+      zReports = (await zrRes.json()).z_reports || [];
 
       renderOrders();
       renderMetrics();
       renderAdminProducts();
       renderUsers();
-    }
-
-    async function toggleShop(state) {
-      await fetch(`${API_URL}/api/status`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shop_status: state })
-      });
-      document.getElementById("shop-state-lbl").innerText = state === "OPEN" ? "🟢 Ochiq" : "🔴 Yopiq";
+      renderZReports();
     }
 
     function renderMetrics() {
@@ -214,6 +191,24 @@
         <div>☀️ <b>Kunduzgi smena (05:00–17:00):</b> ${dayShift.toLocaleString()} so'm</div>
         <div>🌙 <b>Tungi smena (17:00–05:00):</b> ${nightShift.toLocaleString()} so'm</div>
       `;
+    }
+
+    function renderZReports() {
+      const box = document.getElementById("z-reports-list");
+      if (zReports.length === 0) {
+        box.innerHTML = `<div style="text-align:center; padding:25px; color:var(--muted);">Hali yopilgan Z-Achotlar yo'q.</div>`;
+        return;
+      }
+      box.innerHTML = zReports.map(z => `
+        <div class="card">
+          <div class="card-top">
+            <div><b>Z-Achot №${z.id}</b> • ${z.courier_name}</div>
+            <span style="font-size:0.78rem; color:var(--muted);">${z.closed_at}</span>
+          </div>
+          <div style="font-size:0.84rem; white-space:pre-line; background:#f8fafc; padding:8px; border-radius:8px; margin-bottom:6px;">${z.items_summary}</div>
+          <div style="font-weight:800; color:#16a34a;">💵 Naqd tushum: ${Number(z.total_cash).toLocaleString()} so'm (${z.order_count} ta buyurtma)</div>
+        </div>
+      `).join("");
     }
 
     function renderOrders() {
