@@ -6,395 +6,508 @@
   <title>Anvar Bakery — Admin Panel</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root { --primary: #d97706; --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    :root { --primary: #0f172a; --accent: #d97706; --bg: #f1f5f9; --card: #fff; --border: #cbd5e1; --danger: #dc2626; --success: #16a34a; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    body { background: var(--bg); color: #1e293b; padding-bottom: 30px; }
 
-    header { background: #1e293b; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
     header h1 { font-size: 1.05rem; }
-    .btn-top { background: rgba(255,255,255,0.16); color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .btn-excel { background: var(--success); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; text-decoration: none; }
 
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
-    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .metric-card { background: var(--surface); padding: 12px; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
-    .metric-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .metric-val { font-size: 1.1rem; font-weight: 800; color: #16a34a; margin-top: 4px; }
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: 1; text-align: center; padding: 12px 6px; font-weight: 700; font-size: 0.78rem; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--accent); }
 
-    .tabs { display: flex; background: #e2e8f0; border-radius: 10px; padding: 3px; margin-bottom: 14px; gap: 2px; }
-    .tab { flex: 1; text-align: center; padding: 8px 2px; font-size: 0.75rem; font-weight: 700; color: var(--muted); border-radius: 8px; cursor: pointer; }
-    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .container { padding: 12px; max-width: 720px; margin: 0 auto; }
 
-    .card { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; }
-    .card-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border); padding-bottom: 8px; margin-bottom: 8px; }
-    .tag { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #dbeafe; color: #1e40af; }
-    .tag-COLLECTING { background: #fef3c7; color: #92400e; }
-    .tag-ON_WAY { background: #e0e7ff; color: #3730a3; }
-    .tag-DELIVERED { background: #dcfce7; color: #166534; }
-    .tag-CANCELLED { background: #fee2e2; color: #991b1b; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card { background: var(--card); padding: 10px; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
+    .stat-card span { font-size: 0.7rem; color: #64748b; font-weight: 700; display: block; }
+    .stat-card b { font-size: 0.92rem; color: var(--primary); margin-top: 2px; display: block; }
 
-    .btn { padding: 10px 14px; border: none; border-radius: 9px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
-    .btn-primary { background: var(--primary); color: white; width: 100%; }
-    .btn-excel { background: #15803d; color: white; width: 100%; padding: 13px; font-size: 0.92rem; margin-bottom: 14px; }
-    .btn-sm-del { background: #fee2e2; color: #dc2626; padding: 6px 10px; font-size: 0.76rem; border-radius: 7px; border: none; font-weight: 700; cursor: pointer; }
-    .btn-sm-edit { background: #f1f5f9; color: #0f172a; padding: 6px 10px; font-size: 0.76rem; border-radius: 7px; border: 1px solid var(--border); font-weight: 700; cursor: pointer; }
+    .search-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.88rem; background: #fff; margin-bottom: 10px; outline: none; }
 
-    .prod-row { display: flex; align-items: center; gap: 12px; }
-    .prod-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .filter-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .chip { padding: 6px 11px; border-radius: 20px; background: #fff; border: 1px solid var(--border); font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.warn-chip.active { background: var(--danger); border-color: var(--danger); }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
-    .modal-sheet { background: white; width: 100%; max-width: 600px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 92vh; overflow-y: auto; }
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: #f8fafc; }
+    .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; }
+    .card.overdue { border: 1.5px solid #fca5a5; background: #fffafa; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #e2e8f0; }
+    .badge-overdue { background: #fee2e2; color: #b91c1c; }
+
+    .btn { padding: 9px 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; margin-bottom: 12px; padding: 12px; }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-edit { background: #f1f5f9; color: #0f172a; border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+
+    .prod-row { display: flex; align-items: center; gap: 10px; }
+    .prod-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #fed7aa; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: flex-end; z-index: 100; }
+    .modal-box { background: #fff; width: 100%; max-width: 720px; margin: 0 auto; border-radius: 18px 18px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #f8fafc; }
+
+    .edit-item-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.84rem; }
+    .qty-btn { width: 28px; height: 28px; border: 1px solid var(--border); background: #fff; border-radius: 6px; font-weight: 800; cursor: pointer; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1>👑 Admin — Labzak (24/7)</h1>
-    <button class="btn-top" onclick="refreshAll()">🔄 Yangilash</button>
-  </header>
+<header>
+  <h1>👑 Anvar Bakery — Admin</h1>
+  <a id="excel-link" href="#" class="btn-excel">📥 Excel</a>
+</header>
 
-  <div class="container">
-    <div class="metrics">
-      <div class="metric-card">
-        <div class="metric-lbl">Bugungi Naqd Tushum</div>
-        <div class="metric-val" id="m-today">0 so'm</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-lbl">Oylik Naqd Tushum</div>
-        <div class="metric-val" style="color:#2563eb" id="m-month">0 so'm</div>
-      </div>
+<div class="tabs">
+  <div class="tab active" id="tab-orders" onclick="switchTab('orders')">📦 Buyurtmalar</div>
+  <div class="tab" id="tab-products" onclick="switchTab('products')">🥖 Mahsulotlar</div>
+  <div class="tab" id="tab-zreports" onclick="switchTab('zreports')">🧾 Z-Achot</div>
+  <div class="tab" id="tab-users" onclick="switchTab('users')">👥 Mijozlar</div>
+</div>
+
+<div class="container">
+  <!-- 1. BUYURTMALAR -->
+  <div id="view-orders">
+    <div class="stats-grid">
+      <div class="stat-card"><span>☀️ Kunduzgi</span><b id="st-day">0 so'm</b></div>
+      <div class="stat-card"><span>🌙 Tungi</span><b id="st-night">0 so'm</b></div>
+      <div class="stat-card"><span>⏳ Qolib ketgan</span><b id="st-stuck" style="color:var(--danger);">0 ta</b></div>
     </div>
 
-    <div class="tabs">
-      <div class="tab active" id="t-orders" onclick="switchSection('orders')">📦 Buyurtmalar</div>
-      <div class="tab" id="t-products" onclick="switchSection('products')">🥖 Mahsulotlar</div>
-      <div class="tab" id="t-users" onclick="switchSection('users')">👥 Mijozlar</div>
-      <div class="tab" id="t-reports" onclick="switchSection('reports')">🧾 Z-Achotlar</div>
+    <input type="text" id="order-search" class="search-input" placeholder="🔍 Zakaz № raqami, mijoz ismi yoki telefon bo'yicha qidirish..." oninput="renderOrders()">
+
+    <div class="filter-chips">
+      <div class="chip active" onclick="setOrderFilter('ALL', this)">Barchasi</div>
+      <div class="chip warn-chip" onclick="setOrderFilter('STUCK', this)">⏳ Qolib ketganlar</div>
+      <div class="chip" onclick="setOrderFilter('NEW', this)">🆕 Yangi</div>
+      <div class="chip" onclick="setOrderFilter('ON_WAY', this)">🚚 Yo'lda</div>
+      <div class="chip" onclick="setOrderFilter('DELIVERED', this)">✅ Topshirilgan</div>
     </div>
 
-    <!-- 1. BUYURTMALAR -->
-    <div id="sec-orders">
-      <div id="orders-list">Yuklanmoqda...</div>
-    </div>
-
-    <!-- 2. MAHSULOTLAR BAZASI -->
-    <div id="sec-products" class="hidden">
-      <button class="btn btn-primary" style="margin-bottom:14px; padding:12px;" onclick="openProdModal()">➕ Yangi mahsulot qo'shish</button>
-      <div id="admin-products-list"></div>
-    </div>
-
-    <!-- 3. MIJOZLAR BAZASI -->
-    <div id="sec-users" class="hidden">
-      <div id="users-list">Yuklanmoqda...</div>
-    </div>
-
-    <!-- 4. SMENALAR VA Z-ACHOTLAR -->
-    <div id="sec-reports" class="hidden">
-      <button class="btn btn-excel" onclick="downloadExcel()">📥 Excel hisobotni yuklab olish (.xlsx)</button>
-      <div class="card">
-        <h3 style="font-size:0.95rem; margin-bottom:10px;">🚚 Bugungi smenalar (jonli hisob)</h3>
-        <div id="shift-stats" style="font-size:0.88rem; line-height:1.8;"></div>
-      </div>
-      <h3 style="font-size:0.95rem; margin:14px 0 8px;">🧾 Kuryerlar yopgan Z-Achotlar arxivi</h3>
-      <div id="z-reports-list"></div>
-    </div>
+    <div id="admin-orders-list">Yuklanmoqda...</div>
   </div>
 
-  <!-- Mahsulot modali -->
-  <div class="modal-backdrop hidden" id="prod-modal">
-    <div class="modal-sheet">
-      <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:14px;">
-        <span id="prod-modal-title">➕ Yangi mahsulot</span>
-        <span style="cursor:pointer; color:var(--muted)" onclick="closeProdModal()">✕</span>
-      </div>
-      <input type="hidden" id="p-id">
-      <div class="form-group"><label>Mahsulot nomi *</label><input type="text" class="form-control" id="p-name"></div>
-      <div class="form-group"><label>Izohi (paket soni) *</label><input type="text" class="form-control" id="p-desc"></div>
-      <div class="form-group"><label>Narxi (so'm) *</label><input type="number" class="form-control" id="p-price"></div>
-      <div class="form-group">
-        <label>Rasm yuklash yoki havola</label>
-        <input type="file" class="form-control" id="p-file" accept="image/*" style="margin-bottom:6px;">
-        <input type="text" class="form-control" id="p-img-url" placeholder="Rasm URL (ixtiyoriy)">
-      </div>
-      <button class="btn btn-primary" id="btn-save-prod" style="padding:12px;" onclick="saveProduct()">💾 Saqlash</button>
-    </div>
+  <!-- 2. MAHSULOTLAR -->
+  <div id="view-products" class="hidden">
+    <button class="btn btn-primary" onclick="openProdModal()">➕ Yangi mahsulot qo'shish</button>
+    <div id="admin-products-list">Yuklanmoqda...</div>
   </div>
 
-  <!-- Buyurtmani tahrirlash modali -->
-  <div class="modal-backdrop hidden" id="order-edit-modal">
-    <div class="modal-sheet">
-      <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:14px;">
-        <span id="oe-title">✏️ Buyurtmani tahrirlash</span>
-        <span style="cursor:pointer; color:var(--muted)" onclick="document.getElementById('order-edit-modal').classList.add('hidden')">✕</span>
+  <!-- 3. SMENALAR VA Z-ACHOT -->
+  <div id="view-zreports" class="hidden">
+    <div class="card" style="background:#fffbeb; border-color:#fde68a;">
+      <b style="font-size:0.9rem;">🧾 Smena Z-Achotini chiqarish</b>
+      <p style="font-size:0.78rem; color:#64748b; margin:4px 0 10px;">Topshirilgan buyurtmalar bo'yicha kuryer kassasini yopish va chek chiqarish:</p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-dark" style="flex:1;" onclick="triggerZReport(8319522689)">☀️ Kunduzgi Z-Achot</button>
+        <button class="btn btn-dark" style="flex:1;" onclick="triggerZReport(7114374623)">🌙 Tungi Z-Achot</button>
       </div>
-      <input type="hidden" id="oe-id">
-      <div class="form-group"><label>Telefon</label><input type="text" class="form-control" id="oe-phone"></div>
-      <div class="form-group"><label>Manzil</label><input type="text" class="form-control" id="oe-addr"></div>
-      <div id="oe-items-box" style="margin-bottom:12px;"></div>
-      <button class="btn btn-primary" style="padding:12px;" onclick="saveOrderEdit()">💾 O'zgarishlarni saqlash</button>
     </div>
+    <h3 style="font-size:0.95rem; margin:12px 0 8px;">📜 Yopilgan Z-Achotlar tarixi</h3>
+    <div id="admin-z-list">Yuklanmoqda...</div>
   </div>
 
-  <script>
-    const API_URL = "https://anvarbakerymain-py.onrender.com"; // Render URL manzilingizni tekshiring
-    const tg = window.Telegram?.WebApp;
-    if (tg) tg.expand();
+  <!-- 4. MIJOZLAR BAZASI -->
+  <div id="view-users" class="hidden">
+    <div id="admin-users-list">Yuklanmoqda...</div>
+  </div>
+</div>
 
-    let orders = [], products = [], users = [], zReports = [], editingItems = [];
+<!-- MAHSULOT QO'SHISH / TAHRIRLASH MODALI -->
+<div class="modal hidden" id="prod-modal">
+  <div class="modal-box">
+    <h3 id="modal-title" style="margin-bottom:12px;">➕ Mahsulot</h3>
+    <input type="hidden" id="p-id">
+    <div class="form-group"><label>Mahsulot nomi *</label><input type="text" id="p-name" placeholder="Masalan: Hot-dog (katta)"></div>
+    <div class="form-group"><label>Paket soni / izoh</label><input type="text" id="p-desc" placeholder="Masalan: 10 dona"></div>
+    <div class="form-group"><label>Narxi (so'm) *</label><input type="number" id="p-price" placeholder="25000"></div>
+    <div class="form-group"><label>Rasm tanlash (ixtiyoriy)</label><input type="file" id="p-file" accept="image/*"></div>
+    <div class="form-group"><label>Yoki rasm havolasi (URL)</label><input type="text" id="p-img-url" placeholder="https://..."></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-edit" style="flex:1;" onclick="closeProdModal()">Bekor qilish</button>
+      <button class="btn btn-dark" style="flex:1;" id="btn-save-prod" onclick="saveProduct()">💾 Saqlash</button>
+    </div>
+  </div>
+</div>
 
-    const STATUS_NAMES = {
-      NEW: "🆕 Yangi",
-      COLLECTING: "📦 Yig'ilmoqda",
-      ON_WAY: "🚚 Yo'lda",
-      DELIVERED: "✅ Topshirildi",
-      CANCELLED: "❌ Bekor qilindi"
-    };
+<!-- BUYURTMANI TAHRIRLASH MODALI -->
+<div class="modal hidden" id="order-edit-modal">
+  <div class="modal-box">
+    <h3 id="oe-title" style="margin-bottom:12px;">✏️ Buyurtmani tahrirlash</h3>
+    <input type="hidden" id="oe-id">
+    <div class="form-group"><label>Telefon raqam</label><input type="tel" id="oe-phone"></div>
+    <div class="form-group"><label>Manzil</label><input type="text" id="oe-address"></div>
+    <div class="form-group">
+      <label>Buyurtma holati</label>
+      <select id="oe-status">
+        <option value="NEW">🆕 NEW — Yangi</option>
+        <option value="COLLECTING">📦 COLLECTING — Yig'ilmoqda</option>
+        <option value="ON_WAY">🚚 ON_WAY — Yo'lda</option>
+        <option value="DELIVERED">✅ DELIVERED — Topshirildi</option>
+        <option value="CANCELLED">❌ CANCELLED — Bekor qilindi</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Buyurtmadagi mahsulotlar</label>
+      <div id="oe-items-box" style="background:#f8fafc; padding:8px 10px; border-radius:8px; border:1px solid var(--border);"></div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-edit" style="flex:1;" onclick="closeOrderModal()">Yopish</button>
+      <button class="btn btn-dark" style="flex:1;" id="btn-save-order" onclick="saveEditedOrder()">💾 O'zgarishlarni saqlash</button>
+    </div>
+  </div>
+</div>
 
-    async function refreshAll() {
-      const [orRes, prRes, usRes, zrRes] = await Promise.all([
+<script>
+  const API_URL = "https://anvarbakerymain-py.onrender.com";
+  const tg = window.Telegram?.WebApp;
+  if (tg) tg.expand();
+
+  document.getElementById("excel-link").href = `${API_URL}/api/export/excel`;
+
+  let allOrders = [];
+  let allProducts = [];
+  let orderFilter = "ALL";
+  let editingItems = [];
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.getElementById(`tab-${tab}`).classList.add("active");
+    ["orders", "products", "zreports", "users"].forEach(v => {
+      document.getElementById(`view-${v}`).classList.toggle("hidden", v !== tab);
+    });
+  }
+
+  function setOrderFilter(flt, el) {
+    orderFilter = flt;
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    if (el) el.classList.add("active");
+    renderOrders();
+  }
+
+  function isOrderOverdue(o) {
+    if (o.status === "DELIVERED" || o.status === "CANCELLED") return false;
+    if (!o.created_at) return false;
+    const created = new Date(o.created_at.replace(" ", "T") + "+05:00");
+    return (Date.now() - created.getTime()) > 60 * 60 * 1000; // 1 soatdan oshgan ochiq zakaz
+  }
+
+  async function refreshAll() {
+    try {
+      const [ordRes, prodRes, zRes, usrRes] = await Promise.all([
         fetch(`${API_URL}/api/orders?role=admin`),
         fetch(`${API_URL}/api/products`),
-        fetch(`${API_URL}/api/users`),
-        fetch(`${API_URL}/api/z-reports`)
+        fetch(`${API_URL}/api/z-reports`),
+        fetch(`${API_URL}/api/users`)
       ]);
+      const ordData = await ordRes.json();
+      const prodData = await prodRes.json();
+      const zData = await zRes.json();
+      const usrData = await usrRes.json();
 
-      orders = (await orRes.json()).orders || [];
-      products = (await prRes.json()).products || [];
-      users = (await usRes.json()).users || [];
-      zReports = (await zrRes.json()).z_reports || [];
-
+      allOrders = ordData.orders || [];
+      allProducts = prodData.products || [];
       renderOrders();
-      renderMetrics();
-      renderAdminProducts();
-      renderUsers();
-      renderZReports();
+      renderProducts(allProducts);
+      renderZReports(zData.z_reports || []);
+      renderUsers(usrData.users || []);
+    } catch (e) {}
+  }
+
+  function renderOrders() {
+    let daySum = 0, nightSum = 0, stuckCount = 0;
+    allOrders.forEach(o => {
+      if (o.status !== "CANCELLED") {
+        if (o.shift === "DAY") daySum += o.total_amount;
+        else nightSum += o.total_amount;
+      }
+      if (o.status !== "DELIVERED" && o.status !== "CANCELLED") stuckCount++;
+    });
+
+    document.getElementById("st-day").innerText = daySum.toLocaleString() + " so'm";
+    document.getElementById("st-night").innerText = nightSum.toLocaleString() + " so'm";
+    document.getElementById("st-stuck").innerText = stuckCount + " ta";
+
+    const q = document.getElementById("order-search").value.toLowerCase().replace("#", "").replace("№", "").trim();
+
+    let filtered = allOrders.filter(o => {
+      if (orderFilter === "STUCK") return o.status !== "DELIVERED" && o.status !== "CANCELLED";
+      if (orderFilter !== "ALL") return o.status === orderFilter;
+      return true;
+    });
+
+    if (q) {
+      filtered = filtered.filter(o =>
+        String(o.id) === q ||
+        String(o.id).includes(q) ||
+        (o.client_name || "").toLowerCase().includes(q) ||
+        (o.phone || "").toLowerCase().includes(q)
+      );
     }
 
-    function renderMetrics() {
-      const now = new Date();
-      const todayStr = now.toISOString().slice(0, 10);
-      const monthStr = now.toISOString().slice(0, 7);
+    const list = document.getElementById("admin-orders-list");
+    if (!filtered.length) {
+      list.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b;">Buyurtma topilmadi.</div>`;
+      return;
+    }
 
-      const valid = orders.filter(o => o.status !== "CANCELLED");
-      const todaySum = valid.filter(o => (o.created_at || "").startsWith(todayStr)).reduce((s, o) => s + o.total_amount, 0);
-      const monthSum = valid.filter(o => (o.created_at || "").startsWith(monthStr)).reduce((s, o) => s + o.total_amount, 0);
-
-      document.getElementById("m-today").innerText = todaySum.toLocaleString() + " so'm";
-      document.getElementById("m-month").innerText = monthSum.toLocaleString() + " so'm";
-
-      const dayShift = valid.filter(o => (o.created_at || "").startsWith(todayStr) && o.shift === "DAY").reduce((s, o) => s + o.total_amount, 0);
-      const nightShift = valid.filter(o => (o.created_at || "").startsWith(todayStr) && o.shift === "NIGHT").reduce((s, o) => s + o.total_amount, 0);
-      document.getElementById("shift-stats").innerHTML = `
-        <div>☀️ <b>Kunduzgi smena (05:00–17:00):</b> ${dayShift.toLocaleString()} so'm</div>
-        <div>🌙 <b>Tungi smena (17:00–05:00):</b> ${nightShift.toLocaleString()} so'm</div>
+    list.innerHTML = filtered.map(o => {
+      const overdue = isOrderOverdue(o);
+      const isOpen = o.status !== "DELIVERED" && o.status !== "CANCELLED";
+      return `
+        <div class="card ${overdue ? "overdue" : ""}">
+          <div class="row-between" style="margin-bottom:6px; border-bottom:1px dashed var(--border); padding-bottom:6px;">
+            <div>
+              <b>№${o.id} • ${o.client_name}</b>
+              ${overdue ? `<span class="badge badge-overdue">⚠️ Qolib ketgan!</span>` : ""}
+            </div>
+            <span class="badge">${o.status}</span>
+          </div>
+          <div style="font-size:0.78rem; color:#475569; margin-bottom:6px;">
+            📞 <a href="tel:${o.phone}" style="color:inherit; font-weight:700;">${o.phone}</a> • 📍 ${o.address}<br>
+            🕒 ${o.created_at} • ${o.shift === "DAY" ? "☀️ Kunduzgi" : "🌙 Tungi"}
+          </div>
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; font-size:0.84rem; white-space:pre-line; margin-bottom:8px;">${o.items_text}</div>
+          <div class="row-between">
+            <b style="color:#0f172a;">💵 ${Number(o.total_amount).toLocaleString()} so'm</b>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-edit" onclick="openOrderModal(${o.id})">✏️ Tahrirlash</button>
+              ${isOpen ? `<button class="btn btn-danger" onclick="cancelOrder(${o.id})">❌</button>` : ""}
+            </div>
+          </div>
+        </div>
       `;
-    }
+    }).join("");
+  }
 
-    function renderZReports() {
-      const box = document.getElementById("z-reports-list");
-      if (zReports.length === 0) {
-        box.innerHTML = `<div style="text-align:center; padding:25px; color:var(--muted);">Hali yopilgan Z-Achotlar yo'q.</div>`;
-        return;
-      }
-      box.innerHTML = zReports.map(z => `
-        <div class="card">
-          <div class="card-top">
-            <div><b>Z-Achot №${z.id}</b> • ${z.courier_name}</div>
-            <span style="font-size:0.78rem; color:var(--muted);">${z.closed_at}</span>
-          </div>
-          <div style="font-size:0.84rem; white-space:pre-line; background:#f8fafc; padding:8px; border-radius:8px; margin-bottom:6px;">${z.items_summary}</div>
-          <div style="font-weight:800; color:#16a34a;">💵 Naqd tushum: ${Number(z.total_cash).toLocaleString()} so'm (${z.order_count} ta buyurtma)</div>
+  function openOrderModal(orderId) {
+    const o = allOrders.find(x => x.id === orderId);
+    if (!o) return;
+    document.getElementById("oe-id").value = o.id;
+    document.getElementById("oe-title").innerText = `✏️ Buyurtma №${o.id} ni tahrirlash`;
+    document.getElementById("oe-phone").value = o.phone;
+    document.getElementById("oe-address").value = o.address;
+    document.getElementById("oe-status").value = o.status;
+
+    try {
+      editingItems = JSON.parse(o.items_json || "[]");
+    } catch (e) {
+      editingItems = [];
+    }
+    renderEditingItems();
+    document.getElementById("order-edit-modal").classList.remove("hidden");
+  }
+
+  function renderEditingItems() {
+    const box = document.getElementById("oe-items-box");
+    if (!editingItems.length) {
+      box.innerHTML = `<span style="font-size:0.8rem; color:#64748b;">Mahsulotlar ro'yxati bo'sh</span>`;
+      return;
+    }
+    box.innerHTML = editingItems.map((it, idx) => `
+      <div class="edit-item-row">
+        <span><b>${it.name}</b> (${Number(it.price).toLocaleString()} so'm)</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="qty-btn" onclick="changeEditQty(${idx}, -1)">−</button>
+          <b>${it.qty}</b>
+          <button class="qty-btn" onclick="changeEditQty(${idx}, 1)">+</button>
         </div>
-      `).join("");
-    }
+      </div>
+    `).join("");
+  }
 
-    function renderOrders() {
-      const box = document.getElementById("orders-list");
-      if (orders.length === 0) {
-        box.innerHTML = `<div style="text-align:center; padding:40px; color:var(--muted);">Buyurtmalar yo'q.</div>`;
-        return;
-      }
-      box.innerHTML = orders.map(o => {
-        const shiftTag = o.shift === "NIGHT" ? "🌙 Tungi" : "☀️ Kunduzgi";
-        const activeBtns = !["DELIVERED", "CANCELLED"].includes(o.status) ? `
-          <div style="display:flex; gap:6px;">
-            <button class="btn-sm-edit" onclick='openOrderEdit(${JSON.stringify(o)})'>✏️ Tahrirlash</button>
-            <button class="btn-sm-del" onclick="cancelOrder(${o.id})">❌ Bekor</button>
-          </div>` : "";
-        return `
-          <div class="card">
-            <div class="card-top">
-              <div><b>№${o.id}</b> — ${o.client_name}</div>
-              <span class="tag tag-${o.status}">${STATUS_NAMES[o.status] || o.status}</span>
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">
-              📞 <a href="tel:${o.phone}" style="color:inherit; font-weight:700;">${o.phone}</a> • ${shiftTag} • 🕒 ${o.created_at}
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">📍 ${o.address}</div>
-            <div style="font-size:0.88rem; white-space:pre-line; background:#f8fafc; padding:8px; border-radius:8px; margin-bottom:8px;">${o.items_text}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-weight:800;">💵 ${Number(o.total_amount).toLocaleString()} so'm</span>
-              ${activeBtns}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
+  function changeEditQty(idx, delta) {
+    editingItems[idx].qty = Math.max(0, Number(editingItems[idx].qty) + delta);
+    if (editingItems[idx].qty === 0) editingItems.splice(idx, 1);
+    renderEditingItems();
+  }
 
-    function openOrderEdit(o) {
-      document.getElementById("oe-id").value = o.id;
-      document.getElementById("oe-title").innerText = `✏️ Buyurtma №${o.id} ni tahrirlash`;
-      document.getElementById("oe-phone").value = o.phone;
-      document.getElementById("oe-addr").value = o.address;
-      try { editingItems = JSON.parse(o.items_json || "[]"); } catch (e) { editingItems = []; }
-      renderEditingItems();
-      document.getElementById("order-edit-modal").classList.remove("hidden");
-    }
+  function closeOrderModal() { document.getElementById("order-edit-modal").classList.add("hidden"); }
 
-    function renderEditingItems() {
-      const box = document.getElementById("oe-items-box");
-      box.innerHTML = editingItems.map((it, idx) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
-          <span style="font-size:0.88rem; font-weight:600;">${it.name}</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button type="button" class="btn-sm-edit" onclick="changeEditQty(${idx}, -1)">−</button>
-            <b>${it.qty}</b>
-            <button type="button" class="btn-sm-edit" onclick="changeEditQty(${idx}, 1)">+</button>
-          </div>
-        </div>
-      `).join("");
-    }
+  async function saveEditedOrder() {
+    const id = document.getElementById("oe-id").value;
+    const phone = document.getElementById("oe-phone").value.trim();
+    const address = document.getElementById("oe-address").value.trim();
+    const status = document.getElementById("oe-status").value;
 
-    function changeEditQty(idx, delta) {
-      editingItems[idx].qty = Math.max(0, Number(editingItems[idx].qty) + delta);
-      if (editingItems[idx].qty === 0) editingItems.splice(idx, 1);
-      renderEditingItems();
-    }
+    const btn = document.getElementById("btn-save-order");
+    btn.disabled = true;
+    btn.innerText = "⏳ Saqlanmoqda...";
 
-    async function saveOrderEdit() {
-      const id = document.getElementById("oe-id").value;
-      const phone = document.getElementById("oe-phone").value.trim();
-      const address = document.getElementById("oe-addr").value.trim();
+    try {
       await fetch(`${API_URL}/api/orders/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone, address, items: editingItems })
       });
-      document.getElementById("order-edit-modal").classList.add("hidden");
-      refreshAll();
+      await fetch(`${API_URL}/api/orders/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: Number(id), status })
+      });
+      closeOrderModal();
+      await refreshAll();
+    } catch (e) {
+      alert("❌ Xatolik: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "💾 O'zgarishlarni saqlash";
     }
+  }
 
-    function renderAdminProducts() {
-      const box = document.getElementById("admin-products-list");
-      if (products.length === 0) {
-        box.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted);">Mahsulotlar yo'q.</div>`;
-        return;
-      }
-      box.innerHTML = products.map(p => `
-        <div class="card prod-row">
-          ${p.image_url ? `<img class="prod-thumb" src="${p.image_url}">` : `<div class="prod-thumb">🥖</div>`}
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:700; font-size:0.95rem;">${p.name}</div>
-            <div style="font-size:0.78rem; color:var(--muted);">${p.description || ""}</div>
-            <div style="font-weight:800; color:#b45309; font-size:0.9rem;">${Number(p.price).toLocaleString()} so'm</div>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:6px;">
-            <button class="btn-sm-edit" onclick='openProdModal(${JSON.stringify(p)})'>✏️</button>
-            <button class="btn-sm-del" onclick="deleteProduct(${p.id})">🗑</button>
-          </div>
+  async function cancelOrder(id) {
+    if (!confirm(`Buyurtma №${id} ni bekor qilasizmi?`)) return;
+    await fetch(`${API_URL}/api/orders/status`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: id, status: "CANCELLED" })
+    });
+    refreshAll();
+  }
+
+  async function triggerZReport(courierId) {
+    if (!confirm("Ushbu smena uchun Z-Achot yopilsinmi? Topshirilgan buyurtmalar kassasi nolga tushiriladi.")) return;
+    const res = await fetch(`${API_URL}/api/courier/z-close`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ courier_id: courierId })
+    });
+    const data = await res.json();
+    alert(data.report ? data.report.replace(/<[^>]*>/g, "") : "Z-Achot bajarildi!");
+    refreshAll();
+  }
+
+  function renderProducts(products) {
+    const list = document.getElementById("admin-products-list");
+    if (!products.length) {
+      list.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b;">Hozircha mahsulot qo'shilmagan.</div>`;
+      return;
+    }
+    list.innerHTML = products.map(p => `
+      <div class="card prod-row">
+        ${p.image_url ? `<img src="${p.image_url}" class="prod-thumb">` : `<div class="prod-thumb">🥖</div>`}
+        <div style="flex:1;">
+          <b>${p.name}</b>
+          <div style="font-size:0.78rem; color:#64748b;">${p.description || ""}</div>
+          <div style="font-weight:800; color:#b45309;">${Number(p.price).toLocaleString()} so'm</div>
         </div>
-      `).join("");
-    }
+        <button class="btn btn-edit" onclick='openProdModal(${JSON.stringify(p)})'>✏️</button>
+        <button class="btn btn-danger" onclick="deleteProduct(${p.id})">🗑</button>
+      </div>
+    `).join("");
+  }
 
-    function renderUsers() {
-      const box = document.getElementById("users-list");
-      if (users.length === 0) {
-        box.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted);">Hali mijozlar bazasi bo'sh.</div>`;
-        return;
-      }
-      box.innerHTML = users.map(u => `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; font-weight:700;">
-            <span>👤 ${u.full_name || "Mijoz"}</span>
-            <span style="color:#16a34a;">${Number(u.total_spent || 0).toLocaleString()} so'm</span>
-          </div>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-            📞 <a href="tel:${u.phone}" style="color:inherit; font-weight:600;">${u.phone || "-"}</a> • 📦 ${u.order_count || 0} ta buyurtma
-          </div>
-          <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">📍 ${u.last_address || "-"}</div>
+  function renderZReports(reports) {
+    const list = document.getElementById("admin-z-list");
+    if (!reports.length) {
+      list.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b;">Hali Z-Achot yopilmagan.</div>`;
+      return;
+    }
+    list.innerHTML = reports.map(z => `
+      <div class="card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <b>🧾 Z-Achot №${z.id} (${z.courier_name})</b>
+          <span class="badge">${z.closed_at}</span>
         </div>
-      `).join("");
+        <div style="font-size:0.84rem; white-space:pre-line; margin-bottom:6px;">${z.items_summary}</div>
+        <div class="row-between">
+          <span>Buyurtmalar: <b>${z.order_count} ta</b></span>
+          <b style="color:var(--success); font-size:0.95rem;">💵 ${Number(z.total_cash).toLocaleString()} so'm</b>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderUsers(users) {
+    const list = document.getElementById("admin-users-list");
+    if (!users.length) {
+      list.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b;">Mijozlar bazasi bo'sh.</div>`;
+      return;
     }
+    list.innerHTML = users.map(u => `
+      <div class="card">
+        <div class="row-between">
+          <b>👤 ${u.full_name || "Mijoz"}</b>
+          <span class="badge">${u.order_count} ta buyurtma</span>
+        </div>
+        <div style="font-size:0.8rem; color:#475569; margin:4px 0;">
+          📞 ${u.phone || "Kiritilmagan"} • 📍 ${u.last_address || "Manzil yo'q"}
+        </div>
+        <b style="color:var(--accent); font-size:0.86rem;">Jami xarid: ${Number(u.total_spent).toLocaleString()} so'm</b>
+      </div>
+    `).join("");
+  }
 
-    function openProdModal(prod = null) {
-      document.getElementById("prod-modal-title").innerText = prod ? "✏️ Tahrirlash" : "➕ Yangi mahsulot";
-      document.getElementById("p-id").value = prod ? prod.id : "";
-      document.getElementById("p-name").value = prod ? prod.name : "";
-      document.getElementById("p-desc").value = prod ? prod.description : "";
-      document.getElementById("p-price").value = prod ? prod.price : "";
-      document.getElementById("p-img-url").value = prod ? (prod.image_url || "") : "";
-      document.getElementById("p-file").value = "";
-      document.getElementById("prod-modal").classList.remove("hidden");
-    }
+  function openProdModal(p = null) {
+    document.getElementById("modal-title").innerText = p ? "✏️ Mahsulotni tahrirlash" : "➕ Yangi mahsulot";
+    document.getElementById("p-id").value = p ? p.id : "";
+    document.getElementById("p-name").value = p ? p.name : "";
+    document.getElementById("p-desc").value = p ? (p.description || "") : "";
+    document.getElementById("p-price").value = p ? p.price : "";
+    document.getElementById("p-img-url").value = p ? (p.image_url || "") : "";
+    document.getElementById("p-file").value = "";
+    document.getElementById("prod-modal").classList.remove("hidden");
+  }
+  function closeProdModal() { document.getElementById("prod-modal").classList.add("hidden"); }
 
-    function closeProdModal() { document.getElementById("prod-modal").classList.add("hidden"); }
+  async function saveProduct() {
+    const btn = document.getElementById("btn-save-prod");
+    const id = document.getElementById("p-id").value;
+    const name = document.getElementById("p-name").value.trim();
+    const description = document.getElementById("p-desc").value.trim();
+    const price = Number(document.getElementById("p-price").value);
+    const fileInput = document.getElementById("p-file");
+    const image_url = document.getElementById("p-img-url").value.trim();
 
-    async function saveProduct() {
-      const id = document.getElementById("p-id").value;
-      const name = document.getElementById("p-name").value.trim();
-      const description = document.getElementById("p-desc").value.trim();
-      const price = Number(document.getElementById("p-price").value);
-      const fileInput = document.getElementById("p-file");
-      const image_url = document.getElementById("p-img-url").value.trim();
-      if (!name || !price) return alert("Nom va narxni kiriting!");
+    if (!name || !price) { alert("Mahsulot nomi va narxini kiriting!"); return; }
 
+    btn.disabled = true;
+    btn.innerText = "⏳ Saqlanmoqda...";
+
+    try {
       const formData = new FormData();
       if (id) formData.append("id", id);
       formData.append("name", name);
       formData.append("description", description);
-      formData.append("price", price);
+      formData.append("price", String(price));
       formData.append("image_url", image_url);
-      if (fileInput.files[0]) formData.append("image", fileInput.files[0]);
+      if (fileInput.files && fileInput.files[0]) {
+        formData.append("image", fileInput.files[0]);
+      }
 
-      await fetch(`${API_URL}/api/products`, { method: "POST", body: formData });
-      closeProdModal();
-      refreshAll();
+      const res = await fetch(`${API_URL}/api/products`, { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.ok) {
+        closeProdModal();
+        await refreshAll();
+      } else {
+        alert("❌ Xatolik: " + (data.error || "Saqlanmadi"));
+      }
+    } catch (e) {
+      alert("❌ Server bilan aloqa xatosi: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "💾 Saqlash";
     }
+  }
 
-    async function deleteProduct(id) {
-      if (!confirm("O'chirasizmi?")) return;
-      await fetch(`${API_URL}/api/products/${id}`, { method: "DELETE" });
-      refreshAll();
-    }
-
-    async function cancelOrder(id) {
-      if (!confirm(`Buyurtma №${id} bekor qilinsinmi?`)) return;
-      await fetch(`${API_URL}/api/orders/status`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id: id, status: "CANCELLED" })
-      });
-      refreshAll();
-    }
-
-    function downloadExcel() {
-      const url = `${API_URL}/api/export/excel`;
-      if (tg && tg.openLink) tg.openLink(url);
-      else window.open(url, "_blank");
-    }
-
-    function switchSection(sec) {
-      ["orders", "products", "users", "reports"].forEach(s => {
-        document.getElementById(`t-${s}`).classList.toggle("active", s === sec);
-        document.getElementById(`sec-${s}`).classList.toggle("hidden", s !== sec);
-      });
-    }
-
+  async function deleteProduct(id) {
+    if (!confirm("Ushbu mahsulotni o'chirasizmi?")) return;
+    await fetch(`${API_URL}/api/products/${id}`, { method: "DELETE" });
     refreshAll();
-    setInterval(refreshAll, 15000);
-  </script>
+  }
+
+  refreshAll();
+  setInterval(refreshAll, 4000);
+</script>
 </body>
 </html>
